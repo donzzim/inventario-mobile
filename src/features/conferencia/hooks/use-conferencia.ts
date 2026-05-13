@@ -57,6 +57,30 @@ export function useConferencia() {
     [session]
   );
 
+  const confirmLastValidation = useCallback(async () => {
+    if (!session || !lastValidation?.bem || !lastValidation.podeConfirmar) {
+      return;
+    }
+
+    try {
+      setIsValidating(true);
+      setError(null);
+
+      const result = await conferenceGateway.confirmAssetLocation(session.id, lastValidation.bem.id);
+
+      setLastValidation(result);
+      setSession((currentSession) => reconcileSession(currentSession ?? session, result));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Nao foi possivel confirmar a localizacao.');
+    } finally {
+      setIsValidating(false);
+    }
+  }, [lastValidation, session]);
+
+  const clearLastValidation = useCallback(() => {
+    setLastValidation(null);
+  }, []);
+
   useEffect(() => {
     loadSession();
   }, [loadSession]);
@@ -69,6 +93,8 @@ export function useConferencia() {
     error,
     loadSession,
     validatePlaqueta,
+    confirmLastValidation,
+    clearLastValidation,
   };
 }
 
@@ -77,7 +103,20 @@ function reconcileSession(session: ConferenceSession, result: AssetValidationRes
     return session;
   }
 
-  const assets = upsertAsset(session.bens, result.bem);
+  const existingAsset = session.bens.find((item) => item.id === result.bem?.id);
+
+  if (!existingAsset) {
+    return session;
+  }
+
+  const mergedAsset: PatrimonyAsset = {
+    ...existingAsset,
+    ...result.bem,
+    plaqueta: result.bem.plaqueta || existingAsset.plaqueta,
+    descricao: result.bem.descricao || existingAsset.descricao,
+    setorAtual: result.bem.setorAtual.id ? result.bem.setorAtual : existingAsset.setorAtual,
+  };
+  const assets = upsertAsset(session.bens, mergedAsset);
 
   return {
     ...session,
@@ -88,7 +127,7 @@ function reconcileSession(session: ConferenceSession, result: AssetValidationRes
 
 function upsertAsset(assets: PatrimonyAsset[], asset: PatrimonyAsset) {
   if (!assets.some((item) => item.id === asset.id)) {
-    return asset.status === 'divergente' ? assets : [...assets, asset];
+    return asset.status === 'pendente' || asset.status === 'localizado' ? [...assets, asset] : assets;
   }
 
   return assets.map((item) => (item.id === asset.id ? asset : item));

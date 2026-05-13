@@ -12,15 +12,40 @@ const statusMap = {
     backgroundColor: '#F8E7B9',
     color: '#674D00',
   },
-  conferido: {
-    label: 'Conferido',
+  localizado: {
+    label: 'Localizado',
     backgroundColor: '#CBE8D8',
     color: '#164B2C',
+  },
+  nao_localizado: {
+    label: 'Nao localizado',
+    backgroundColor: '#F6C8C8',
+    color: '#781C1C',
   },
   divergente: {
     label: 'Divergente',
     backgroundColor: '#F6C8C8',
     color: '#781C1C',
+  },
+  outro_setor: {
+    label: 'Outro setor',
+    backgroundColor: '#D9E8F5',
+    color: '#1E4E79',
+  },
+  nao_cadastrado: {
+    label: 'Nao cadastrado',
+    backgroundColor: '#E6ECF1',
+    color: '#334E68',
+  },
+  aguardando_transferencia: {
+    label: 'Aguardando transferencia',
+    backgroundColor: '#D9E8F5',
+    color: '#1E4E79',
+  },
+  aguardando_inclusao: {
+    label: 'Aguardando inclusao',
+    backgroundColor: '#F8E7B9',
+    color: '#674D00',
   },
 };
 

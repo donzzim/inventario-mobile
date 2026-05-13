@@ -3,13 +3,14 @@ import { StyleSheet, Text, View } from 'react-native';
 type Props = {
   label: string;
   value: number;
-  tone?: 'neutral' | 'success' | 'warning';
+  tone?: 'neutral' | 'success' | 'warning' | 'danger';
 };
 
 const toneColors = {
   neutral: '#1E4E79',
   success: '#176C3A',
   warning: '#8A5A00',
+  danger: '#A61B1B',
 };
 
 export function SummaryMetric({ label, value, tone = 'neutral' }: Props) {

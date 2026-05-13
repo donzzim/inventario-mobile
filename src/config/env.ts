@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 
 type ExpoExtra = {
+  apiUrl?: string;
   egapApiUrl?: string;
   useMockApi?: boolean | string;
 };
@@ -23,7 +24,12 @@ function readBoolean(value: unknown, fallback: boolean) {
   return fallback;
 }
 
-const apiBaseUrl = normalizeBaseUrl(process.env.EXPO_PUBLIC_EGAP_API_URL ?? extra?.egapApiUrl);
+const apiBaseUrl = normalizeBaseUrl(
+  process.env.EXPO_PUBLIC_API_URL ??
+    process.env.EXPO_PUBLIC_EGAP_API_URL ??
+    extra?.apiUrl ??
+    extra?.egapApiUrl
+);
 
 export const appConfig = {
   apiBaseUrl,

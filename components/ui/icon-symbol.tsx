@@ -20,6 +20,7 @@ const MAPPING = {
   'chevron.right': 'chevron-right',
   'barcode.viewfinder': 'qr-code-scanner',
   'checklist.checked': 'fact-check',
+  'list.clipboard': 'inventory-2',
 } as IconMapping;
 
 /**

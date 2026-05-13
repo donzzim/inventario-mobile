@@ -23,6 +23,7 @@ const assets: PatrimonyAsset[] = [
     id: 'bem-100234',
     plaqueta: '100234',
     descricao: 'Notebook Dell Latitude 5440',
+    situacao: 'Em uso',
     setorAtual: currentSector,
     responsavel: 'Secretaria da unidade',
     status: 'pendente',
@@ -31,6 +32,7 @@ const assets: PatrimonyAsset[] = [
     id: 'bem-100251',
     plaqueta: '100251',
     descricao: 'Monitor LED 24 polegadas',
+    situacao: 'Em uso',
     setorAtual: currentSector,
     responsavel: 'Gabinete',
     status: 'pendente',
@@ -39,6 +41,7 @@ const assets: PatrimonyAsset[] = [
     id: 'bem-100287',
     plaqueta: '100287',
     descricao: 'Impressora multifuncional',
+    situacao: 'Em uso',
     setorAtual: currentSector,
     responsavel: 'Secretaria da unidade',
     status: 'pendente',
@@ -49,9 +52,10 @@ const knownOutsideAsset: PatrimonyAsset = {
   id: 'bem-200145',
   plaqueta: '200145',
   descricao: 'Cadeira ergonomica operacional',
+  situacao: 'Em uso',
   setorAtual: otherSector,
   responsavel: 'Almoxarifado',
-  status: 'divergente',
+  status: 'outro_setor',
 };
 
 let mockAssets = [...assets];
@@ -75,41 +79,72 @@ export async function validateMockAsset(plaqueta: string): Promise<AssetValidati
   const normalizedPlaqueta = normalizePlaqueta(plaqueta);
   const asset = mockAssets.find((item) => normalizePlaqueta(item.plaqueta) === normalizedPlaqueta);
 
-  if (asset?.status === 'conferido') {
+  if (asset?.status === 'localizado') {
     return {
-      resultado: 'ja_conferido',
-      mensagem: 'Bem ja conferido nesta sessao.',
+      resultado: 'ja_confirmado',
+      mensagem: 'Bem ja confirmado anteriormente nesta conferencia.',
       bem: asset,
     };
   }
 
   if (asset) {
-    const checkedAsset: PatrimonyAsset = {
-      ...asset,
-      status: 'conferido',
-      ultimaConferenciaEm: new Date().toISOString(),
-    };
-
-    mockAssets = mockAssets.map((item) => (item.id === checkedAsset.id ? checkedAsset : item));
-
     return {
-      resultado: 'conferido',
-      mensagem: 'Bem localizado no setor e marcado como conferido.',
-      bem: checkedAsset,
+      resultado: 'localizado',
+      mensagem: 'Bem localizado no setor. Confirme a localizacao para atualizar a conferencia.',
+      bem: asset,
+      podeConfirmar: true,
     };
   }
 
   if (normalizePlaqueta(knownOutsideAsset.plaqueta) === normalizedPlaqueta) {
     return {
-      resultado: 'fora_do_setor',
+      resultado: 'outro_setor',
       mensagem: 'Bem cadastrado em outro setor no EGap.',
       bem: knownOutsideAsset,
+      podeSolicitarTransferencia: true,
     };
   }
 
   return {
-    resultado: 'nao_encontrado',
-    mensagem: 'Plaqueta nao encontrada para o setor atual.',
+    resultado: 'nao_cadastrado',
+    mensagem: 'Bem nao encontrado no sistema.',
+    podeSolicitarInclusao: true,
+    podeRegistrarObservacao: true,
+  };
+}
+
+export async function confirmMockAsset(assetId: string): Promise<AssetValidationResult> {
+  await wait(250);
+
+  const asset = mockAssets.find((item) => item.id === assetId);
+
+  if (!asset) {
+    return {
+      resultado: 'nao_cadastrado',
+      mensagem: 'Bem nao encontrado na conferencia atual.',
+    };
+  }
+
+  if (asset.status === 'localizado') {
+    return {
+      resultado: 'ja_confirmado',
+      mensagem: 'Bem ja confirmado anteriormente nesta conferencia.',
+      bem: asset,
+    };
+  }
+
+  const checkedAsset: PatrimonyAsset = {
+    ...asset,
+    status: 'localizado',
+    ultimaConferenciaEm: new Date().toISOString(),
+  };
+
+  mockAssets = mockAssets.map((item) => (item.id === checkedAsset.id ? checkedAsset : item));
+
+  return {
+    resultado: 'localizado',
+    mensagem: 'Localizacao confirmada no setor.',
+    bem: checkedAsset,
   };
 }
 

@@ -1,17 +1,20 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { appConfig } from '@/src/config/env';
+import { useAuth } from '@/src/features/auth/context/auth-context';
 
 const integrationItems = [
-  'API intermediaria obrigatoria',
-  'Token salvo em armazenamento seguro',
+  'API mobile com Sanctum Bearer Token',
+  'Token salvo no SecureStore',
   'Validacao de plaqueta por endpoint dedicado',
   'Nenhum acesso direto ao banco pelo app',
 ];
 
 export default function IntegrationStatusScreen() {
+  const { setor, signOut, user } = useAuth();
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
@@ -34,6 +37,25 @@ export default function IntegrationStatusScreen() {
             <Text style={styles.configLabel}>Base URL</Text>
             <Text style={styles.configValue}>{appConfig.apiBaseUrl || 'Nao configurada'}</Text>
           </View>
+        </View>
+
+        <View style={styles.panel}>
+          <View style={styles.panelHeader}>
+            <MaterialIcons name="person" size={22} color="#1E4E79" />
+            <Text style={styles.panelTitle}>Sessao</Text>
+          </View>
+          <View style={styles.configRow}>
+            <Text style={styles.configLabel}>Usuario</Text>
+            <Text style={styles.configValue}>{user?.nome ?? 'Nao identificado'}</Text>
+          </View>
+          <View style={styles.configRow}>
+            <Text style={styles.configLabel}>Setor</Text>
+            <Text style={styles.configValue}>{setor?.nome ?? 'Nao informado'}</Text>
+          </View>
+          <Pressable accessibilityRole="button" style={styles.logoutButton} onPress={signOut}>
+            <MaterialIcons name="logout" size={20} color="#A61B1B" />
+            <Text style={styles.logoutButtonText}>Sair</Text>
+          </Pressable>
         </View>
 
         <View style={styles.panel}>
@@ -115,5 +137,21 @@ const styles = StyleSheet.create({
     color: '#243B53',
     fontSize: 15,
     fontWeight: '600',
+  },
+  logoutButton: {
+    minHeight: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#F0B4B4',
+    backgroundColor: '#FDECEC',
+  },
+  logoutButtonText: {
+    color: '#A61B1B',
+    fontSize: 15,
+    fontWeight: '800',
   },
 });

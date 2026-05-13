@@ -1,5 +1,6 @@
 import { ApiError } from '@/src/core/api/api-error';
-import { getAccessToken } from '@/src/core/auth/token-storage';
+import { emitUnauthorized } from '@/src/core/auth/auth-events';
+import { clearAuthStorage, getAccessToken } from '@/src/core/auth/token-storage';
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -18,6 +19,7 @@ export class HttpClient {
     const headers = new Headers(options.headers);
 
     headers.set('Accept', 'application/json');
+    headers.set('X-Requested-With', 'XMLHttpRequest');
 
     const token = options.requiresAuth === false ? undefined : await getAccessToken();
     if (token) {
@@ -43,7 +45,12 @@ export class HttpClient {
     const responseBody = await this.parseResponseBody(response);
 
     if (!response.ok) {
-      throw new ApiError('Falha na comunicacao com a API do EGap.', response.status, responseBody);
+      if (response.status === 401 && options.requiresAuth !== false) {
+        await clearAuthStorage();
+        emitUnauthorized();
+      }
+
+      throw new ApiError(resolveErrorMessage(responseBody), response.status, responseBody);
     }
 
     return responseBody as TResponse;
@@ -70,4 +77,16 @@ export class HttpClient {
 
     return response.text();
   }
+}
+
+function resolveErrorMessage(responseBody: unknown) {
+  if (typeof responseBody === 'object' && responseBody !== null && 'message' in responseBody) {
+    const message = (responseBody as { message?: unknown }).message;
+
+    if (typeof message === 'string' && message.trim()) {
+      return message;
+    }
+  }
+
+  return 'Falha na comunicacao com a API do EGap.';
 }

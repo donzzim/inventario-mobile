@@ -15,7 +15,7 @@ export default function ScannerScreen() {
 
     setScanned(true);
     router.replace({
-      pathname: '/',
+      pathname: '/bens',
       params: {
         plaqueta: result.data,
       },

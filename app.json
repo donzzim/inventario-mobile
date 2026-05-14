@@ -48,7 +48,8 @@
       "expo-secure-store"
     ],
     "extra": {
-      "useMockApi": true
+      "egapApiUrl": "https://stalling-saunch-wrecking.ngrok-free.dev/mobile-api",
+      "useMockApi": false
     },
     "experiments": {
       "typedRoutes": true,

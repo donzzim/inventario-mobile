@@ -6,8 +6,9 @@ import { appConfig } from '@/src/config/env';
 import { useAuth } from '@/src/features/auth/context/auth-context';
 
 const integrationItems = [
-  'API mobile com Sanctum Bearer Token',
-  'Token salvo no SecureStore',
+  'Login via POST /mobile-api/login',
+  'Sessao local salva no SecureStore',
+  'Token opcional preparado para uso futuro',
   'Validacao de plaqueta por endpoint dedicado',
   'Nenhum acesso direto ao banco pelo app',
 ];

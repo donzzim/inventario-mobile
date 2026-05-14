@@ -3,11 +3,14 @@ import { createContext, PropsWithChildren, useCallback, useContext, useEffect, u
 import { ApiError } from '@/src/core/api/api-error';
 import { subscribeUnauthorized } from '@/src/core/auth/auth-events';
 import {
+  clearAccessToken,
   clearAuthStorage,
   getAccessToken,
+  getSessionSnapshot,
   setAccessToken,
   setSessionSnapshot,
 } from '@/src/core/auth/token-storage';
+import { mapApiSector, mapApiUser } from '@/src/domain/patrimonio/api-mappers';
 import { Sector, User } from '@/src/domain/patrimonio/types';
 import { authGateway } from '@/src/features/auth/api/auth-api';
 
@@ -17,6 +20,9 @@ type AuthContextValue = {
   token: string | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  login(username: string, password: string): Promise<void>;
+  logout(): Promise<void>;
+  loadSession(): Promise<void>;
   signIn(login: string, senha: string): Promise<void>;
   signOut(): Promise<void>;
   refreshUser(): Promise<void>;
@@ -37,22 +43,49 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setSetor(null);
   }, []);
 
-  const persistSession = useCallback(async (nextToken: string, nextUser: User, nextSetor: Sector) => {
-    await setAccessToken(nextToken);
+  const persistSession = useCallback(async (nextToken: string | null | undefined, nextUser: User, nextSetor: Sector) => {
+    if (nextToken) {
+      await setAccessToken(nextToken);
+    } else {
+      await clearAccessToken();
+    }
+
     await setSessionSnapshot({
       usuario: nextUser,
       setor: nextSetor,
     });
-    setToken(nextToken);
+    setToken(nextToken ?? null);
     setUser(nextUser);
     setSetor(nextSetor);
   }, []);
+
+  const loadSession = useCallback(async () => {
+    setIsLoading(true);
+
+    try {
+      const [storedToken, snapshot] = await Promise.all([getAccessToken(), getSessionSnapshot()]);
+
+      if (!snapshot.usuario) {
+        await resetLocalSession();
+        return;
+      }
+
+      const restoredUser = mapApiUser(snapshot.usuario);
+      const restoredSetor = mapApiSector(snapshot.setor ?? restoredUser.lotacao);
+
+      setToken(storedToken);
+      setUser(restoredUser);
+      setSetor(restoredSetor);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [resetLocalSession]);
 
   const refreshUser = useCallback(async () => {
     const storedToken = await getAccessToken();
 
     if (!storedToken) {
-      await resetLocalSession();
+      await loadSession();
       return;
     }
 
@@ -67,20 +100,20 @@ export function AuthProvider({ children }: PropsWithChildren) {
     } finally {
       setIsLoading(false);
     }
-  }, [persistSession, resetLocalSession]);
+  }, [loadSession, persistSession, resetLocalSession]);
 
-  const signIn = useCallback(
-    async (login: string, senha: string) => {
-      const normalizedLogin = login.trim();
+  const login = useCallback(
+    async (username: string, password: string) => {
+      const normalizedUsername = username.trim();
 
-      if (!normalizedLogin || !senha) {
+      if (!normalizedUsername || !password) {
         throw new Error('Informe login e senha.');
       }
 
       try {
         const session = await authGateway.login({
-          login: normalizedLogin,
-          senha,
+          username: normalizedUsername,
+          password,
         });
         await persistSession(session.token, session.usuario, session.setor);
       } catch (err) {
@@ -90,7 +123,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     [persistSession]
   );
 
-  const signOut = useCallback(async () => {
+  const logout = useCallback(async () => {
     try {
       await authGateway.logout();
     } finally {
@@ -98,25 +131,31 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
   }, [resetLocalSession]);
 
+  const signIn = login;
+  const signOut = logout;
+
   useEffect(() => {
     let isMounted = true;
 
     async function restoreSession() {
       try {
-        const storedToken = await getAccessToken();
+        const [storedToken, snapshot] = await Promise.all([getAccessToken(), getSessionSnapshot()]);
 
-        if (!storedToken) {
+        if (!snapshot.usuario) {
           await resetLocalSession();
           return;
         }
 
-        const payload = await authGateway.me();
+        const restoredUser = mapApiUser(snapshot.usuario);
+        const restoredSetor = mapApiSector(snapshot.setor ?? restoredUser.lotacao);
 
         if (!isMounted) {
           return;
         }
 
-        await persistSession(storedToken, payload.usuario, payload.setor);
+        setToken(storedToken);
+        setUser(restoredUser);
+        setSetor(restoredSetor);
       } catch {
         if (isMounted) {
           await resetLocalSession();
@@ -133,7 +172,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => {
       isMounted = false;
     };
-  }, [persistSession, resetLocalSession]);
+  }, [resetLocalSession]);
 
   useEffect(() => {
     return subscribeUnauthorized(() => {
@@ -147,12 +186,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setor,
       token,
       isLoading,
-      isAuthenticated: Boolean(token && user),
+      isAuthenticated: Boolean(user),
+      login,
+      logout,
+      loadSession,
       signIn,
       signOut,
       refreshUser,
     }),
-    [isLoading, refreshUser, setor, signIn, signOut, token, user]
+    [isLoading, loadSession, login, logout, refreshUser, setor, signIn, signOut, token, user]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -172,20 +214,20 @@ function resolveAuthErrorMessage(err: unknown) {
   if (err instanceof ApiError) {
     const message = err.message.toLowerCase();
 
-    if (err.status === 401 && message.includes('inativo')) {
-      return 'Seu usuário esta inativo. Procure a administração do EGap.';
+    if (message.includes('url da api')) {
+      return 'A URL da API do EGap nao foi configurada.';
     }
 
-    if (err.status === 401) {
-      return 'Login ou senha incorretos.';
+    if (err.message.trim()) {
+      return err.message;
     }
 
     if (err.status === 422) {
       return 'Preencha login e senha para entrar.';
     }
 
-    if (message.includes('url da api')) {
-      return 'A URL da API do EGap nao foi configurada.';
+    if (err.status === 401) {
+      return 'Usuario ou senha invalidos.';
     }
   }
 

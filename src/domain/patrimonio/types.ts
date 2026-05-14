@@ -27,12 +27,16 @@ export type User = {
   id: string;
   nome: string;
   login: string;
+  name?: string;
+  username?: string;
+  email?: string;
   setorId?: string;
   setorNome?: string;
+  lotacao?: Sector;
 };
 
 export type AuthSession = {
-  token: string;
+  token?: string | null;
   usuario: User;
   setor: Sector;
 };

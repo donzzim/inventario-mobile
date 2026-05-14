@@ -1,6 +1,6 @@
 export const apiEndpoints = {
   auth: {
-    login: '/auth/login',
+    login: '/login',
     me: '/auth/me',
     logout: '/auth/logout',
   },

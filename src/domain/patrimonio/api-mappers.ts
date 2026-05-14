@@ -20,16 +20,22 @@ const emptySector: Sector = {
 
 export function mapApiUser(value: unknown): User {
   const record = asRecord(value);
-  const setor = asRecord(firstValue(record, ['setor', 'sector']));
-  const setorId = readString(record, ['setorId', 'setor_id']) || readString(setor, ['id']);
-  const setorNome = readString(record, ['setorNome', 'setor_nome']) || readString(setor, ['nome', 'name']);
+  const setor = mapApiSector(firstValue(record, ['lotacao', 'setor', 'sector']));
+  const username = readString(record, ['username', 'login', 'email']);
+  const nome = readString(record, ['name', 'nome', 'usuario_nome'], 'Usuario');
+  const setorId = readString(record, ['setorId', 'setor_id']) || setor.id || undefined;
+  const setorNome = readString(record, ['setorNome', 'setor_nome']) || setor.nome || undefined;
 
   return {
     id: readString(record, ['id', 'usuario_id', 'user_id']),
-    nome: readString(record, ['nome', 'name', 'usuario_nome'], 'Usuario'),
-    login: readString(record, ['login', 'email', 'username']),
+    nome,
+    name: nome,
+    login: username,
+    username,
+    email: readString(record, ['email']),
     setorId: setorId || undefined,
     setorNome: setorNome || undefined,
+    lotacao: setor.id ? setor : undefined,
   };
 }
 

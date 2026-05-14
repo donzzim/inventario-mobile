@@ -15,9 +15,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/features/auth/context/auth-context';
 
 export default function LoginScreen() {
-  const { signIn } = useAuth();
-  const [login, setLogin] = useState('');
-  const [senha, setSenha] = useState('');
+  const { login } = useAuth();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,14 +28,14 @@ export default function LoginScreen() {
 
     setError(null);
 
-    if (!login.trim() || !senha) {
-      setError('Informe login e senha para entrar.');
+    if (!username.trim() || !password) {
+      setError('Informe usuario e senha para continuar.');
       return;
     }
 
     try {
       setIsSubmitting(true);
-      await signIn(login, senha);
+      await login(username, password);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Nao foi possível entrar no EGap.');
     } finally {
@@ -61,18 +61,18 @@ export default function LoginScreen() {
 
           <View style={styles.form}>
             <View style={styles.field}>
-              <Text style={styles.label}>CPF, email ou login</Text>
+              <Text style={styles.label}>Usuario</Text>
               <TextInput
-                value={login}
+                value={username}
                 onChangeText={(value) => {
-                  setLogin(value);
+                  setUsername(value);
                   setError(null);
                 }}
                 placeholder="Digite seu acesso"
                 placeholderTextColor="#829AB1"
                 autoCapitalize="none"
                 autoCorrect={false}
-                keyboardType="email-address"
+                keyboardType="default"
                 returnKeyType="next"
                 textContentType="username"
                 style={styles.input}
@@ -82,9 +82,9 @@ export default function LoginScreen() {
             <View style={styles.field}>
               <Text style={styles.label}>Senha</Text>
               <TextInput
-                value={senha}
+                value={password}
                 onChangeText={(value) => {
-                  setSenha(value);
+                  setPassword(value);
                   setError(null);
                 }}
                 placeholder="Digite sua senha"
